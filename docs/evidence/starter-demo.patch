@@ -1,0 +1,421 @@
+# CloneToDemo 0.0.0 demo patch (schema 1)
+# Template status: supported
+# Review it, then apply it to a disposable copy:
+#   clonetodemo apply <template> --into <new-empty-dir> --patch demo.patch
+# or, inside a throwaway git checkout: git apply demo.patch
+# Start the demo with: npm run demo   (reset data: npm run demo:reset)
+#
+# Files:
+#   M package.json - adds "demo" and "demo:reset" scripts
+#   M lib/email.ts - creates the email client through the demo-aware factory
+#   A lib/clonetodemo/mail-adapter.ts - demo-aware email client factory (production path unchanged)
+#   A lib/clonetodemo/local-mailbox.ts - file-based mailbox, refuses to run outside demo mode
+#   A app/demo/mailbox/page.tsx - mailbox page, 404 outside demo mode
+#   A app/api/demo/mailbox/route.ts - mailbox JSON, 404 outside demo mode
+#   A demo/run.mjs - resets demo data and starts next dev in demo mode
+#   A demo/offline-guard.cjs - blocks non-local network connections during the demo
+#   A demo/seed.json - fictitious team and users restored on every start
+#   A demo/README.md - how to start, reset, stop and remove the demo mode
+#   M .gitignore - ignores the .demo/ state folder
+
+diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,9 @@
+   "scripts": {
+     "dev": "next dev",
+     "build": "next build",
+-    "start": "next start"
++    "start": "next start",
++    "demo": "node demo/run.mjs",
++    "demo:reset": "node demo/run.mjs --reset-only"
+   },
+   "dependencies": {
+     "next": "16.5.1",
+diff --git a/lib/email.ts b/lib/email.ts
+--- a/lib/email.ts
++++ b/lib/email.ts
+@@ -1,6 +1,7 @@
+ import { Resend } from 'resend';
++import { createDemoAwareClient } from './clonetodemo/mail-adapter';
+ 
+-const resend = new Resend(process.env.RESEND_API_KEY);
++const resend = createDemoAwareClient(() => new Resend(process.env.RESEND_API_KEY));
+ 
+ export interface InviteEmail {
+   to: string;
+diff --git a/lib/clonetodemo/mail-adapter.ts b/lib/clonetodemo/mail-adapter.ts
+new file mode 100644
+--- /dev/null
++++ b/lib/clonetodemo/mail-adapter.ts
+@@ -0,0 +1,35 @@
++/**
++ * Added by CloneToDemo for the local demo mode. Safe to delete together with ./local-mailbox.ts.
++ *
++ * Demo mode is on only when CLONETODEMO_DEMO=1 and NODE_ENV is not "production" (npm run demo sets both).
++ * Then the email client is replaced by one that stores every message in a local mailbox folder.
++ * In every other case the real client is created exactly as before, so production does not change.
++ */
++export interface DemoSendResult {
++  data: { id: string } | null;
++  error: { name: string; message: string } | null;
++}
++
++export function isDemoMailEnabled(env: Record<string, string | undefined> = process.env): boolean {
++  return env.CLONETODEMO_DEMO === '1' && env.NODE_ENV !== 'production';
++}
++
++export function createDemoAwareClient<T>(createRealClient: () => T): T {
++  if (!isDemoMailEnabled()) {
++    if (process.env.CLONETODEMO_DEMO === '1') {
++      console.warn('[clonetodemo] CLONETODEMO_DEMO is ignored because NODE_ENV=production');
++    }
++    return createRealClient();
++  }
++  const demoClient = {
++    emails: {
++      async send(payload: Record<string, unknown>): Promise<DemoSendResult> {
++        // Loaded on demand so production never imports the mailbox module.
++        const { deliverToLocalMailbox } = await import('./local-mailbox');
++        const id = await deliverToLocalMailbox(payload);
++        return { data: { id }, error: null };
++      },
++    },
++  };
++  return demoClient as unknown as T;
++}
+diff --git a/lib/clonetodemo/local-mailbox.ts b/lib/clonetodemo/local-mailbox.ts
+new file mode 100644
+--- /dev/null
++++ b/lib/clonetodemo/local-mailbox.ts
+@@ -0,0 +1,70 @@
++/**
++ * Added by CloneToDemo. A file-based mailbox for demo mode: one JSON file per message.
++ * Nothing here talks to the network. It refuses to run outside demo mode.
++ */
++import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
++import path from 'node:path';
++import { randomUUID } from 'node:crypto';
++
++export interface MailboxMessage {
++  id: string;
++  receivedAt: string;
++  from: string;
++  to: string[];
++  subject: string;
++  text: string | null;
++  html: string | null;
++  note: string | null;
++}
++
++function assertDemoMode(): void {
++  if (process.env.NODE_ENV === 'production' || process.env.CLONETODEMO_DEMO !== '1') {
++    throw new Error('The CloneToDemo mailbox only runs in demo mode (npm run demo).');
++  }
++}
++
++function mailboxDir(): string {
++  return path.resolve(process.env.CLONETODEMO_MAILBOX_DIR ?? '.demo/mailbox');
++}
++
++function asList(value: unknown): string[] {
++  if (Array.isArray(value)) return value.map(String);
++  if (typeof value === 'string') return [value];
++  return [];
++}
++
++export async function deliverToLocalMailbox(payload: Record<string, unknown>): Promise<string> {
++  assertDemoMode();
++  const id = `demo_${Date.now()}_${randomUUID().slice(0, 8)}`;
++  const message: MailboxMessage = {
++    id,
++    receivedAt: new Date().toISOString(),
++    from: typeof payload.from === 'string' ? payload.from : '',
++    to: asList(payload.to),
++    subject: typeof payload.subject === 'string' ? payload.subject : '',
++    text: typeof payload.text === 'string' ? payload.text : null,
++    html: typeof payload.html === 'string' ? payload.html : null,
++    note: payload.react ? 'React email body is not rendered by the demo mailbox' : null,
++  };
++  await mkdir(mailboxDir(), { recursive: true });
++  await writeFile(path.join(mailboxDir(), `${id}.json`), JSON.stringify(message, null, 2) + '\n', 'utf8');
++  console.error(`[clonetodemo] email to ${message.to.join(', ')} stored in the local mailbox (${id})`);
++  return id;
++}
++
++export async function listLocalMailbox(): Promise<MailboxMessage[]> {
++  assertDemoMode();
++  let names: string[];
++  try {
++    names = await readdir(mailboxDir());
++  } catch (error) {
++    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
++    throw error;
++  }
++  const messages = await Promise.all(
++    names
++      .filter((name) => name.endsWith('.json'))
++      .map(async (name) => JSON.parse(await readFile(path.join(mailboxDir(), name), 'utf8')) as MailboxMessage),
++  );
++  return messages.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
++}
+diff --git a/app/demo/mailbox/page.tsx b/app/demo/mailbox/page.tsx
+new file mode 100644
+--- /dev/null
++++ b/app/demo/mailbox/page.tsx
+@@ -0,0 +1,32 @@
++// Added by CloneToDemo. Shows the local demo mailbox. Returns 404 outside demo mode.
++import { notFound } from 'next/navigation';
++import { isDemoMailEnabled } from '../../../lib/clonetodemo/mail-adapter';
++
++export const dynamic = 'force-dynamic';
++
++export default async function DemoMailboxPage() {
++  if (!isDemoMailEnabled()) notFound();
++  const { listLocalMailbox } = await import('../../../lib/clonetodemo/local-mailbox');
++  const messages = await listLocalMailbox();
++  return (
++    <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: 760, margin: '2rem auto', padding: '0 1rem' }}>
++      <h1>Demo mailbox</h1>
++      <p>
++        Emails sent while <code>npm run demo</code> runs land here instead of a real provider. Restarting the demo empties
++        this mailbox.
++      </p>
++      {messages.length === 0 ? <p>No messages yet.</p> : null}
++      {messages.map((message) => (
++        <article key={message.id} data-testid="demo-message" style={{ border: '1px solid #ccc', borderRadius: 8, padding: 12, marginBottom: 12 }}>
++          <h2 style={{ fontSize: 18, margin: 0 }}>{message.subject}</h2>
++          <p style={{ margin: '4px 0' }}>
++            To <strong>{message.to.join(', ')}</strong> from {message.from} · {message.receivedAt}
++          </p>
++          {message.text ? <pre style={{ whiteSpace: 'pre-wrap' }}>{message.text}</pre> : null}
++          {message.html ? <iframe title={message.subject} sandbox="" srcDoc={message.html} style={{ width: '100%', border: '1px solid #eee' }} /> : null}
++          {message.note ? <p><em>{message.note}</em></p> : null}
++        </article>
++      ))}
++    </main>
++  );
++}
+diff --git a/app/api/demo/mailbox/route.ts b/app/api/demo/mailbox/route.ts
+new file mode 100644
+--- /dev/null
++++ b/app/api/demo/mailbox/route.ts
+@@ -0,0 +1,11 @@
++// Added by CloneToDemo. JSON view of the local demo mailbox. Returns 404 outside demo mode.
++import { isDemoMailEnabled } from '../../../../lib/clonetodemo/mail-adapter';
++
++export const dynamic = 'force-dynamic';
++export const runtime = 'nodejs';
++
++export async function GET() {
++  if (!isDemoMailEnabled()) return Response.json({ error: 'Not found' }, { status: 404 });
++  const { listLocalMailbox } = await import('../../../../lib/clonetodemo/local-mailbox');
++  return Response.json({ schemaVersion: '1', messages: await listLocalMailbox() });
++}
+diff --git a/demo/run.mjs b/demo/run.mjs
+new file mode 100644
+--- /dev/null
++++ b/demo/run.mjs
+@@ -0,0 +1,69 @@
++#!/usr/bin/env node
++// Added by CloneToDemo. Starts this project in demo mode with fictitious data and a local mailbox.
++// It needs no provider credentials and blocks outgoing network connections (see demo/README.md).
++//   npm run demo                  start on port 3000 (or $PORT)
++//   npm run demo -- --port 4000   choose a port
++//   npm run demo:reset            only restore the demo data and empty the mailbox
++// Stop with Ctrl+C. Every start restores the data from demo/seed.json and empties the mailbox.
++import { spawn } from 'node:child_process';
++import { cpSync, mkdirSync, rmSync } from 'node:fs';
++import { randomBytes } from 'node:crypto';
++import { createRequire } from 'node:module';
++import path from 'node:path';
++import { fileURLToPath } from 'node:url';
++
++const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
++const stateDir = path.join(projectRoot, '.demo');
++const args = process.argv.slice(2);
++const resetOnly = args.includes('--reset-only');
++const portFlag = args.indexOf('--port');
++const port = Number(portFlag >= 0 ? args[portFlag + 1] : process.env.PORT ?? 3000);
++if (!Number.isInteger(port) || port < 1 || port > 65535) {
++  console.error('[demo] --port must be a number between 1 and 65535');
++  process.exit(2);
++}
++
++function resetDemoState() {
++  rmSync(stateDir, { recursive: true, force: true });
++  mkdirSync(path.join(stateDir, 'mailbox'), { recursive: true });
++  cpSync(path.join(projectRoot, 'demo', 'seed.json'), path.join(stateDir, 'data.json'));
++}
++
++resetDemoState();
++console.log('[demo] demo data restored from demo/seed.json and mailbox emptied (.demo/)');
++if (resetOnly) process.exit(0);
++
++const env = { ...process.env };
++// Provider credentials are blanked so the real email client can never be used by the demo.
++for (const name of ["RESEND_API_KEY"]) env[name] = '';
++Object.assign(env, {
++  "CLONETODEMO_DEMO": "1",
++  "NEXT_TELEMETRY_DISABLED": "1",
++  "EMAIL_FROM": "CloneToDemo <demo@example.test>"
++}, {
++  NODE_ENV: 'development',
++  CLONETODEMO_MAILBOX_DIR: path.join(stateDir, 'mailbox'),
++  CLONETODEMO_NET_LOG: path.join(stateDir, 'network.log'),
++  DATA_FILE: path.join(stateDir, 'data.json'),
++});
++env.APP_URL = `http://127.0.0.1:${port}`;
++const guard = path.join(projectRoot, 'demo', 'offline-guard.cjs');
++env.NODE_OPTIONS = [env.NODE_OPTIONS, `--require ${JSON.stringify(guard)}`].filter(Boolean).join(' ');
++
++const nextBin = createRequire(path.join(projectRoot, 'package.json')).resolve('next/dist/bin/next');
++const child = spawn(process.execPath, [nextBin, 'dev', '--hostname', '127.0.0.1', '--port', String(port)], {
++  cwd: projectRoot,
++  env,
++  stdio: 'inherit',
++});
++console.log(`[demo] app:     http://127.0.0.1:${port}`);
++console.log(`[demo] mailbox: http://127.0.0.1:${port}/demo/mailbox`);
++console.log('[demo] stop with Ctrl+C');
++
++for (const signal of ['SIGINT', 'SIGTERM']) {
++  process.on(signal, () => child.kill(signal));
++}
++child.on('exit', (code, signal) => {
++  console.log('[demo] stopped');
++  process.exit(code ?? (signal ? 0 : 1));
++});
+diff --git a/demo/offline-guard.cjs b/demo/offline-guard.cjs
+new file mode 100644
+--- /dev/null
++++ b/demo/offline-guard.cjs
+@@ -0,0 +1,57 @@
++'use strict';
++// Added by CloneToDemo. Preloaded with --require in demo mode only.
++// Blocks outgoing network connections to anything that is not this machine and logs the attempt.
++const net = require('node:net');
++const fs = require('node:fs');
++
++const logFile = process.env.CLONETODEMO_NET_LOG;
++
++function isLoopback(host) {
++  if (host === undefined || host === null || host === '') return true;
++  const h = String(host).toLowerCase().replace(/^\[|\]$/g, '');
++  return (
++    h === 'localhost' ||
++    h.endsWith('.localhost') ||
++    h === '::1' ||
++    h === '0:0:0:0:0:0:0:1' ||
++    /^127\./.test(h) ||
++    /^::ffff:127\./.test(h)
++  );
++}
++
++function record(host, port) {
++  const entry = JSON.stringify({ at: new Date().toISOString(), pid: process.pid, host: String(host), port: port === undefined ? null : Number(port) });
++  if (logFile) {
++    try {
++      fs.appendFileSync(logFile, entry + '\n');
++    } catch {
++      // Logging must never break the app.
++    }
++  }
++  process.stderr.write('[clonetodemo] blocked outgoing connection to ' + host + ':' + port + '\n');
++}
++
++const originalConnect = net.Socket.prototype.connect;
++net.Socket.prototype.connect = function connect(...args) {
++  let options = args[0];
++  if (Array.isArray(options)) options = options[0];
++  let host;
++  let port;
++  let socketPath;
++  if (options !== null && typeof options === 'object') {
++    host = options.host;
++    port = options.port;
++    socketPath = options.path;
++  } else if (typeof options === 'number' || (typeof options === 'string' && /^\d+$/.test(options))) {
++    port = options;
++    host = typeof args[1] === 'string' ? args[1] : 'localhost';
++  } else if (typeof options === 'string') {
++    socketPath = options;
++  }
++  if (socketPath || isLoopback(host)) return originalConnect.apply(this, args);
++  record(host, port);
++  const error = new Error('CloneToDemo offline guard blocked a connection to ' + host + ':' + port);
++  error.code = 'ECONNREFUSED';
++  process.nextTick(() => this.destroy(error));
++  return this;
++};
+diff --git a/demo/seed.json b/demo/seed.json
+new file mode 100644
+--- /dev/null
++++ b/demo/seed.json
+@@ -0,0 +1,26 @@
++{
++  "team": {
++    "name": "Demo Team"
++  },
++  "users": [
++    {
++      "id": "user_demo_owner",
++      "name": "Ada Demo",
++      "email": "ada@example.test",
++      "role": "owner"
++    },
++    {
++      "id": "user_demo_member_1",
++      "name": "Grace Demo",
++      "email": "grace@example.test",
++      "role": "member"
++    },
++    {
++      "id": "user_demo_member_2",
++      "name": "Alan Demo",
++      "email": "alan@example.test",
++      "role": "member"
++    }
++  ],
++  "invitations": []
++}
+diff --git a/demo/README.md b/demo/README.md
+new file mode 100644
+--- /dev/null
++++ b/demo/README.md
+@@ -0,0 +1,25 @@
++# Demo mode (added by CloneToDemo)
++
++This folder lets you run the project locally without provider credentials.
++
++| Command | What it does |
++|---|---|
++| `npm run demo` | Restores the demo data, empties the mailbox and starts `next dev` on 127.0.0.1:3000 |
++| `npm run demo -- --port 4000` | Same, on another port |
++| `npm run demo:reset` | Only restores the demo data and empties the mailbox |
++| Ctrl+C | Stops the demo server and its child processes |
++
++While the demo runs:
++
++- Emails are stored as JSON files in `.demo/mailbox/` and listed at `/demo/mailbox` (JSON at `/api/demo/mailbox`).
++- `DATA_FILE` points to `.demo/data.json`, a copy of `demo/seed.json` with fictitious users.
++- `RESEND_API_KEY` is blanked, so the real email provider is never called.
++- `demo/offline-guard.cjs` blocks outgoing connections to anything but this machine and logs attempts to `.demo/network.log`.
++
++Every start resets `.demo/`, so the data is always the same and earlier invitations disappear.
++To reset by hand, stop the demo and delete `.demo/`.
++
++Production is unchanged: `next build` and `next start` never enable the mailbox, because demo mode requires
++`CLONETODEMO_DEMO=1` and a `NODE_ENV` other than `production`.
++
++To remove the demo mode, reverse the patch: `git apply -R demo.patch`.
+diff --git a/.gitignore b/.gitignore
+--- a/.gitignore
++++ b/.gitignore
+@@ -4,3 +4,6 @@
+ data/
+ .env*.local
+ .env
++
++# CloneToDemo demo state (mailbox, data copy, network log)
++.demo/

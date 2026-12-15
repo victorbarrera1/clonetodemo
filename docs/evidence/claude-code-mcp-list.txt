@@ -1,0 +1,14 @@
+# claude mcp list / claude mcp get, Claude Code 2.1.347, Linux x86_64, Node 22.23.5, 2026-12-15
+# Run in a temporary folder holding examples/clients/claude-code/.mcp.json with the real dist/mcp.js path.
+# Unrelated servers from the machine's own configuration were removed from this output.
+Checking MCP server health…
+
+clonetodemo: node /home/user/clonetodemo/dist/mcp.js - ⏸ Pending approval (run `claude` to approve)
+clonetodemo:
+  Scope: Project config (shared via .mcp.json)
+  Status: ⏸ Pending approval (run `claude` to approve)
+  Type: stdio
+  Command: node
+  Args: /home/user/clonetodemo/dist/mcp.js
+
+To remove this server, run: claude mcp remove clonetodemo -s project
