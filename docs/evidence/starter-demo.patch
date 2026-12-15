@@ -1,4 +1,4 @@
-# CloneToDemo 0.0.0 demo patch (schema 1)
+# CloneToDemo 0.1.0 demo patch (schema 1)
 # Template status: supported
 # Review it, then apply it to a disposable copy:
 #   clonetodemo apply <template> --into <new-empty-dir> --patch demo.patch

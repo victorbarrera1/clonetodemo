@@ -1,9 +1,17 @@
 {
   "name": "clonetodemo",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Turn a freshly cloned Next.js + Resend starter into a local, credential-free demo with a reviewable patch and a local mailbox.",
   "license": "MIT",
   "author": "victorbarrera1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/victorbarrera1/clonetodemo.git"
+  },
+  "homepage": "https://github.com/victorbarrera1/clonetodemo#readme",
+  "bugs": {
+    "url": "https://github.com/victorbarrera1/clonetodemo/issues"
+  },
   "type": "module",
   "bin": {
     "clonetodemo": "dist/cli.js",
