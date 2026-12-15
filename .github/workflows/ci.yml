@@ -38,6 +38,6 @@ jobs:
       - name: Patch applies with git
         run: |
           node dist/cli.js plan examples/starter --out /tmp/demo.patch
-          git apply --check /tmp/demo.patch
+          git apply --check --directory=examples/starter /tmp/demo.patch
       - run: npm run demo
       - run: npm run test:e2e
