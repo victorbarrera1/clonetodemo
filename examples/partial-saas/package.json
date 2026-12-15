@@ -1,0 +1,15 @@
+{
+  "name": "partial-saas",
+  "private": true,
+  "description": "Example of a template CloneToDemo can patch only in part: Resend is supported, Stripe and Postgres are not.",
+  "scripts": { "dev": "next dev", "build": "next build", "demo": "echo existing demo script" },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "resend": "6.45.0",
+    "stripe": "20.0.0",
+    "postgres": "3.4.7"
+  },
+  "devDependencies": { "typescript": "5.9.3", "@types/react": "19.3.4", "@types/node": "22.19.3" }
+}

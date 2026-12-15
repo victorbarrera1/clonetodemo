@@ -1,0 +1,10 @@
+# npm run test:mcp, 2026-12-15, Linux x86_64, Node 22.23.5, @modelcontextprotocol/sdk 1.32.2
+ ✓ |mcp| test/mcp/server.test.ts > MCP server over stdio > initializes and reports its name 2ms
+ ✓ |mcp| test/mcp/server.test.ts > MCP server over stdio > lists inspect_template and plan_demo with input schemas 9ms
+ ✓ |mcp| test/mcp/server.test.ts > MCP server over stdio > inspect_template reports the demo template as supported 22ms
+ ✓ |mcp| test/mcp/server.test.ts > MCP server over stdio > plan_demo returns the patch without writing files 18ms
+ ✓ |mcp| test/mcp/server.test.ts > MCP server over stdio > returns a tool error for an unsupported template 5ms
+ ✓ |mcp| test/mcp/server.test.ts > MCP server over stdio > rejects invalid arguments 3ms
+ ✓ |mcp| test/mcp/server.test.ts > MCP server over stdio > logs to stderr only 0ms
+ Test Files  1 passed (1)
+      Tests  7 passed (7)

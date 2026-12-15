@@ -1,0 +1,54 @@
+{
+  "name": "clonetodemo",
+  "version": "0.1.0",
+  "description": "Turn a freshly cloned Next.js + Resend starter into a local, credential-free demo with a reviewable patch and a local mailbox.",
+  "license": "MIT",
+  "author": "victorbarrera1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/victorbarrera1/clonetodemo.git"
+  },
+  "homepage": "https://github.com/victorbarrera1/clonetodemo#readme",
+  "bugs": {
+    "url": "https://github.com/victorbarrera1/clonetodemo/issues"
+  },
+  "type": "module",
+  "bin": {
+    "clonetodemo": "dist/cli.js",
+    "clonetodemo-mcp": "dist/mcp.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.es.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build --silent && vitest run --project unit --project integration",
+    "test:mcp": "npm run build --silent && vitest run --project mcp",
+    "test:e2e": "npm run build --silent && vitest run --project e2e",
+    "demo": "npm run build --silent && node dist/demo.js"
+  },
+  "keywords": [
+    "nextjs",
+    "resend",
+    "demo-mode",
+    "mcp",
+    "developer-experience",
+    "local-first"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.3",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
