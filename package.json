@@ -1,6 +1,6 @@
 {
   "name": "clonetodemo",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Turn a freshly cloned Next.js + Resend starter into a local, credential-free demo with a reviewable patch and a local mailbox.",
   "license": "MIT",
   "author": "victorbarrera1",
