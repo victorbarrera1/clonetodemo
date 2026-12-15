@@ -1,0 +1,5 @@
+# Project-scoped Codex configuration. Codex reads it only in trusted projects;
+# the same table also works in ~/.codex/config.toml.
+[mcp_servers.clonetodemo]
+command = "node"
+args = ["/absolute/path/to/clonetodemo/dist/mcp.js"]

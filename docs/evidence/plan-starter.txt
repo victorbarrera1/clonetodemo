@@ -1,0 +1,14 @@
+Plan for examples/starter (supported)
+  M package.json                               adds "demo" and "demo:reset" scripts
+  M lib/email.ts                               creates the email client through the demo-aware factory
+  A lib/clonetodemo/mail-adapter.ts            demo-aware email client factory (production path unchanged)
+  A lib/clonetodemo/local-mailbox.ts           file-based mailbox, refuses to run outside demo mode
+  A app/demo/mailbox/page.tsx                  mailbox page, 404 outside demo mode
+  A app/api/demo/mailbox/route.ts              mailbox JSON, 404 outside demo mode
+  A demo/run.mjs                               resets demo data and starts next dev in demo mode
+  A demo/offline-guard.cjs                     blocks non-local network connections during the demo
+  A demo/seed.json                             fictitious team and users restored on every start
+  A demo/README.md                             how to start, reset, stop and remove the demo mode
+  M .gitignore                                 ignores the .demo/ state folder
+Patch written to docs/evidence/starter-demo.patch. Review it, then apply it in a copy:
+  clonetodemo apply examples/starter --into ../demo-copy --patch docs/evidence/starter-demo.patch

@@ -1,0 +1,21 @@
+Template: examples/starter
+Status:   supported
+Framework: Next.js 16.5.1 · typescript · router: app (app)
+Email:    resend 6.45.0
+  client  lib/email.ts:3  resend = new Resend(process.env.RESEND_API_KEY)
+  sends   lib/email.ts:13  resend.emails.send
+Env:      .env.example
+  RESEND_API_KEY             mail-provider-secret
+  EMAIL_FROM                 mail-sender
+  APP_URL                    app-url
+  DATA_FILE                  data-file
+Data:     JSON file from DATA_FILE, reset from demo/seed.json on every start
+Script:   npm run demo
+Detected:
+  ✓ Next.js 16.5.1 declared in package.json
+  ✓ TypeScript project (tsconfig.json)
+  ✓ App Router in app/
+  ✓ Resend 6.45.0 declared in package.json
+  ✓ Resend client "resend" created at module level
+  ✓ JSON file store configured by DATA_FILE
+  ✓ .env.example lists 4 variables
