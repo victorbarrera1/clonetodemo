@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "clonetodemo": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/to/clonetodemo/dist/mcp.js"]
+    }
+  }
+}
