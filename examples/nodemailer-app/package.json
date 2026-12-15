@@ -1,0 +1,7 @@
+{
+  "name": "nodemailer-app",
+  "private": true,
+  "description": "Example of a template CloneToDemo does not support yet: email goes through Nodemailer.",
+  "dependencies": { "next": "16.5.1", "react": "19.3.1", "react-dom": "19.3.1", "nodemailer": "7.0.10" },
+  "devDependencies": { "typescript": "5.9.3" }
+}
