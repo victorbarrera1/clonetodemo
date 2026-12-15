@@ -22,7 +22,8 @@ and a suggestion. A template is:
 | Scripts | a free `demo` script name | no; `demo:local` is used instead |
 | Generated paths | `<lib>/clonetodemo/*`, `<app>/demo/mailbox`, `<app>/api/demo/mailbox`, `demo/*` must not exist | yes |
 
-`<lib>` is `src/lib` when the router lives in `src/app`, otherwise `lib`.
+`<lib>` is the folder of the file that creates the Resend client: `lib/` in `examples/starter`,
+`src/server/` in `test/fixtures/src-layout`. `<app>` is the App Router folder (`app/` or `src/app/`).
 
 ### Environment variables
 
