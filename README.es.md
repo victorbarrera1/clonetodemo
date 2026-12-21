@@ -4,6 +4,8 @@
 
 [English](README.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Patrones soportados](docs/SUPPORTED-PATTERNS.md) · [CLI](docs/CLI.md) · [Hoja de ruta](docs/ROADMAP.md)
 
+![demo de clonetodemo en la terminal](docs/demo.gif)
+
 Una plantilla SaaS recién clonada casi nunca funciona sola: el flujo de invitaciones llama a Resend, Resend pide
 una API key, y quien prueba la demo ve un error 500 o termina mandando correos a personas reales. CloneToDemo lee
 la plantilla, encuentra dónde se crea el cliente de correo y escribe un parche revisable que agrega `npm run demo`:
