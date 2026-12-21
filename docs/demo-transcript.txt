@@ -1,0 +1,20 @@
+$ npm run demo
+CloneToDemo demo: a Next.js invite app without email credentials, before and after the patch
+
+0. Dependencies: already installed (cached)
+1. Copy A, unpatched, offline, no RESEND_API_KEY: invite new.hire@example.test
+   ✓ expected failure: POST /api/invitations → 500; server log: Missing API key. Pass it to the constructor `new Resend("re_123")`
+2. Copy B, patched by CloneToDemo: clonetodemo apply examples/starter --into <copy>
+   11 files changed or added; credential files not copied: 0
+   ✓ data equals demo/seed.json
+   ✓ mailbox empty after start
+   ✓ POST /api/invitations answered 200
+   ✓ GET /api/demo/mailbox lists the invitation
+   ✓ .demo/mailbox holds the message file
+   ✓ after restart the data equals demo/seed.json again
+   ✓ after restart the earlier invitation is gone
+   invitation for check.1797323660145@example.test stored as demo_1797323660375_3188506b
+   blocked outgoing connections: registry.npmjs.org:443 (no real email can leave)
+   first boot ready in 1.5 s; whole check in 3.4 s
+
+Result: the failure without credentials and the working local demo were both detected.
