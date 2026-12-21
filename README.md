@@ -4,6 +4,8 @@
 
 [Español](README.es.md) · [Architecture](docs/ARCHITECTURE.md) · [Supported patterns](docs/SUPPORTED-PATTERNS.md) · [CLI reference](docs/CLI.md) · [Roadmap](docs/ROADMAP.md)
 
+![clonetodemo demo in the terminal](docs/demo.gif)
+
 A freshly cloned SaaS template rarely runs on its own: the invite flow calls Resend, Resend needs an API key, and
 the first person who tries the demo either sees a 500 or ends up emailing real people. CloneToDemo reads the
 template, finds where the email client is created, and writes a reviewable patch that adds `npm run demo`:
